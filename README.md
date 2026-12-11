@@ -44,7 +44,7 @@ Generate with **[P-JiT 21K](https://www.linum.ai/field-notes/pjit-21k)** by Linu
 - **P-JiT 21K in Forge Neo** - text-to-image and image-to-image, with the BF16 and INT8 files.
 - **No VAE to pick** - the model works in pixels, so only the text encoder goes under **VAE / Text Encoder**.
 - **Linum's sampling** - adaptive projected guidance on the CFG Scale slider, and a **P-JiT** schedule.
-- **pjit UI preset** - ready to generate.
+- **P-JiT 21K UI preset** - ready to generate.
 - **Linum's samples, seed for seed** - an optional setting draws the noise as Linum's GPU does, for the same pictures it published.
 
 ---
@@ -100,7 +100,7 @@ Generate with **[P-JiT 21K](https://www.linum.ai/field-notes/pjit-21k)** by Linu
 
 The Qwen3.5 **9B** of MOSS-Image will not work: the model was trained on the 4B. New text encoder files appear in the list after a restart of Forge Neo.
 
-6. Pick the **pjit** UI preset and the checkpoint, and the text encoder under **VAE / Text Encoder**. There is no VAE to select
+6. Pick the **P-JiT 21K** UI preset (**pjit** on an older Forge Neo) and the checkpoint, and the text encoder under **VAE / Text Encoder**. There is no VAE to select
 
 So far only the INT8 files have been run on a GPU; the BF16 ones are checked against the model's structure, not yet generated with.
 
