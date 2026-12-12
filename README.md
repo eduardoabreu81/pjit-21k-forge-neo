@@ -43,13 +43,7 @@ Generate with **[P-JiT 21K](https://www.linum.ai/field-notes/pjit-21k)** by Linu
 
 - **Works with Forge Neo's new UI presets** - after Forge Neo's [presets update](https://github.com/Haoming02/sd-webui-forge-classic/pull/1680) the extension stayed disabled; it now loads on the new Forge Neo and on older ones. The preset is now called **P-JiT 21K** and shows in Forge's **Preset Editor**, where you can change it or save your own variants
 
-### v0.1.0 - First Release
-
-- **P-JiT 21K in Forge Neo** - text-to-image and image-to-image, with the BF16 and INT8 files.
-- **No VAE to pick** - the model works in pixels, so only the text encoder goes under **VAE / Text Encoder**.
-- **Linum's sampling** - adaptive projected guidance on the CFG Scale slider, and a **P-JiT** schedule.
-- **P-JiT 21K UI preset** - ready to generate.
-- **Linum's samples, seed for seed** - an optional setting draws the noise as Linum's GPU does, for the same pictures it published.
+Full version history: [Changelog](https://github.com/eduardoabreu81/pjit-21k-forge-neo/wiki/Changelog) on the wiki.
 
 ---
 
