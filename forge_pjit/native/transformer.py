@@ -3,9 +3,10 @@
 # single-stream DiT that reads the noisy image as 32x32-pixel patches, next to the caption, and predicts the clean image.
 #
 # Layers are plain torch modules: inside Forge's using_forge_operations they become Forge operations (dtype, offload,
-# quantization), outside it they stay torch modules for the CPU tests. Upstream runs fp32 weights under bf16 autocast;
-# Forge has no autocast, so what autocast does is written out: linear layers and attention take their inputs in the
-# compute dtype, while the norms and the residual stream stay in fp32, as they end up under upstream's autocast.
+# quantization), outside it they stay torch modules for the CPU tests, and on reForge they are ComfyUI's (layer()).
+# Upstream runs fp32 weights under bf16 autocast; Forge has no autocast, so what autocast does is written out: linear
+# layers and attention take their inputs in the compute dtype, while the norms and the residual stream stay in fp32, as
+# they end up under upstream's autocast.
 #
 # The module's interface is Forge's flow prediction, not upstream's: the state is the image over NOISE_SCALE, because
 # Forge draws unit noise and upstream's starts at 4 (a power of two, so the scale never rounds), and the output is the
@@ -28,6 +29,17 @@ NUM_TIMESTEPS = 1000
 # Under fp16 (GPUs without bf16) the caption's massive activations overflow the projection; the layers have no bias, so
 # they run on a scaled input and the scale comes back in fp32. The FLUX 3 extension found the same on Qwen3-VL.
 TEXT_FP16_SCALE = 2.0 ** -8
+
+
+def layer(kind, *args, operations=None, **kw):
+    """nn.Linear or nn.Conv3d: torch's, looked up per call since Forge Neo swaps them while it builds, or those of a
+    ComfyUI operations class, which come with dtype and device."""
+    return getattr(operations or nn, kind)(*args, **kw)
+
+
+def placed(kw):
+    """The dtype and device of a weight the module holds itself."""
+    return {name: kw[name] for name in ("dtype", "device") if name in kw}
 
 
 def sinusoidal_embedding(position, dim, dtype):
@@ -77,10 +89,10 @@ def attention_mask(mask):
 
 
 class RMSNorm(nn.Module):
-    def __init__(self, dim):
+    def __init__(self, dim, **kw):
         super().__init__()
         # torch.ones, not empty: the checkpoint overwrites it
-        self.weight = nn.Parameter(torch.ones(dim))
+        self.weight = nn.Parameter(torch.ones(dim, **placed(kw)))
 
     def forward(self, x):
         # normalized in fp32, rounded to the input's dtype, then the fp32 gain: the output is fp32, which is what
@@ -91,10 +103,10 @@ class RMSNorm(nn.Module):
 
 
 class SwiGLU(nn.Module):
-    def __init__(self, dim, hidden):
+    def __init__(self, dim, hidden, **kw):
         super().__init__()
-        self.w13 = nn.Linear(dim, 2 * hidden, bias=False)
-        self.w2 = nn.Linear(hidden, dim, bias=False)
+        self.w13 = layer("Linear", dim, 2 * hidden, bias=False, **kw)
+        self.w2 = layer("Linear", hidden, dim, bias=False, **kw)
 
     def forward(self, x):
         x1, x3 = self.w13(x).chunk(2, dim=-1)
@@ -102,17 +114,17 @@ class SwiGLU(nn.Module):
 
 
 class SelfAttention(nn.Module):
-    def __init__(self, dim, num_heads):
+    def __init__(self, dim, num_heads, **kw):
         super().__init__()
         self.num_heads = num_heads
         self.head_dim = dim // num_heads
-        self.q = nn.Linear(dim, dim)
-        self.k = nn.Linear(dim, dim)
-        self.v = nn.Linear(dim, dim)
-        self.o = nn.Linear(dim, dim)
-        self.norm_q = RMSNorm(dim)
-        self.norm_k = RMSNorm(dim)
-        self.gate_proj = nn.Linear(dim, num_heads)
+        self.q = layer("Linear", dim, dim, **kw)
+        self.k = layer("Linear", dim, dim, **kw)
+        self.v = layer("Linear", dim, dim, **kw)
+        self.o = layer("Linear", dim, dim, **kw)
+        self.norm_q = RMSNorm(dim, **kw)
+        self.norm_k = RMSNorm(dim, **kw)
+        self.gate_proj = layer("Linear", dim, num_heads, **kw)
 
     def forward(self, x, mask, sdpa_mask, table, dtype, transformer_options):
         b, length = x.shape[:2]
@@ -135,15 +147,15 @@ class SelfAttention(nn.Module):
 
 
 class Block(nn.Module):
-    def __init__(self, dim, ffn_hidden, num_heads, adaln_rank):
+    def __init__(self, dim, ffn_hidden, num_heads, adaln_rank, **kw):
         super().__init__()
-        self.norm1 = RMSNorm(dim)
-        self.attn = SelfAttention(dim, num_heads)
-        self.post_norm1 = RMSNorm(dim)
-        self.norm2 = RMSNorm(dim)
-        self.ffn = SwiGLU(dim, ffn_hidden)
-        self.post_norm2 = RMSNorm(dim)
-        self.adaln_up = nn.Linear(adaln_rank, 4 * dim)
+        self.norm1 = RMSNorm(dim, **kw)
+        self.attn = SelfAttention(dim, num_heads, **kw)
+        self.post_norm1 = RMSNorm(dim, **kw)
+        self.norm2 = RMSNorm(dim, **kw)
+        self.ffn = SwiGLU(dim, ffn_hidden, **kw)
+        self.post_norm2 = RMSNorm(dim, **kw)
+        self.adaln_up = layer("Linear", adaln_rank, 4 * dim, **kw)
 
     def forward(self, x, c, mask, sdpa_mask, table, dtype, transformer_options):
         scale_msa, gate_msa, scale_mlp, gate_mlp = self.adaln_up(c).unsqueeze(1).chunk(4, dim=2)
@@ -159,22 +171,22 @@ class Block(nn.Module):
 
 
 class PatchEmbed(nn.Module):
-    def __init__(self, in_channels, dim, bottleneck_dim):
+    def __init__(self, in_channels, dim, bottleneck_dim, **kw):
         super().__init__()
         patch = (1, PATCH, PATCH)
-        self.proj1 = nn.Conv3d(in_channels, bottleneck_dim, kernel_size=patch, stride=patch, bias=False)
-        self.proj2 = nn.Conv3d(bottleneck_dim, dim, kernel_size=1, bias=True)
+        self.proj1 = layer("Conv3d", in_channels, bottleneck_dim, kernel_size=patch, stride=patch, bias=False, **kw)
+        self.proj2 = layer("Conv3d", bottleneck_dim, dim, kernel_size=1, bias=True, **kw)
 
     def forward(self, x):
         return self.proj2(self.proj1(x))
 
 
 class OutputHead(nn.Module):
-    def __init__(self, dim, out_channels):
+    def __init__(self, dim, out_channels, **kw):
         super().__init__()
-        self.norm = nn.LayerNorm(dim)
-        self.proj = nn.Linear(dim, PATCH * PATCH * out_channels)
-        self.modulation = nn.Parameter(torch.zeros(1, 2, dim))
+        self.norm = nn.LayerNorm(dim, **placed(kw))
+        self.proj = layer("Linear", dim, PATCH * PATCH * out_channels, **kw)
+        self.modulation = nn.Parameter(torch.zeros(1, 2, dim, **placed(kw)))
 
     def forward(self, x, e, dtype):
         # fp32 under upstream's autocast too: layer_norm keeps its input's dtype, and its weights are fp32 masters
@@ -189,26 +201,28 @@ class OutputHead(nn.Module):
 class PJiTDiT(nn.Module):
     def __init__(self, image_model=None, dim=2944, num_heads=23, num_layers=22, refiner_blocks=2, ffn_hidden=5376,
                  refiner_ffn_hidden=2816, adaln_rank=256, text_dim=7680, bottleneck_dim=1024, freq_dim=256, channels=3,
-                 **kwargs):
+                 operations=None, dtype=None, device=None, **kwargs):
         super().__init__()
+        kw = {} if operations is None else {"operations": operations, "dtype": dtype, "device": device}
         self.dim = dim
         self.freq_dim = freq_dim
         self.channels = channels
         self.head_dim = dim // num_heads
 
-        self.patch_embed = PatchEmbed(channels, dim, bottleneck_dim)
-        self.time_embed = nn.Sequential(nn.Linear(freq_dim, dim), nn.SiLU(), nn.Linear(dim, dim))
-        self.image_adaln = nn.Sequential(nn.SiLU(), nn.Linear(dim, adaln_rank))
-        self.text_adaln = nn.Sequential(nn.SiLU(), nn.Linear(dim, adaln_rank))
+        self.patch_embed = PatchEmbed(channels, dim, bottleneck_dim, **kw)
+        self.time_embed = nn.Sequential(layer("Linear", freq_dim, dim, **kw), nn.SiLU(), layer("Linear", dim, dim, **kw))
+        self.image_adaln = nn.Sequential(nn.SiLU(), layer("Linear", dim, adaln_rank, **kw))
+        self.text_adaln = nn.Sequential(nn.SiLU(), layer("Linear", dim, adaln_rank, **kw))
         # no bias: zero-padded caption rows stay exactly zero
-        self.text_proj = nn.Sequential(nn.Linear(text_dim, dim, bias=False), nn.GELU(approximate="tanh"),
-                                       nn.Linear(dim, dim, bias=False))
+        self.text_proj = nn.Sequential(layer("Linear", text_dim, dim, bias=False, **kw), nn.GELU(approximate="tanh"),
+                                       layer("Linear", dim, dim, bias=False, **kw))
         self.image_refiner = nn.ModuleList(
-            [Block(dim, refiner_ffn_hidden, num_heads, adaln_rank) for _ in range(refiner_blocks)])
+            [Block(dim, refiner_ffn_hidden, num_heads, adaln_rank, **kw) for _ in range(refiner_blocks)])
         self.text_refiner = nn.ModuleList(
-            [Block(dim, refiner_ffn_hidden, num_heads, adaln_rank) for _ in range(refiner_blocks)])
-        self.blocks = nn.ModuleList([Block(dim, ffn_hidden, num_heads, adaln_rank) for _ in range(num_layers)])
-        self.head = OutputHead(dim, channels)
+            [Block(dim, refiner_ffn_hidden, num_heads, adaln_rank, **kw) for _ in range(refiner_blocks)])
+        self.blocks = nn.ModuleList(
+            [Block(dim, ffn_hidden, num_heads, adaln_rank, **kw) for _ in range(num_layers)])
+        self.head = OutputHead(dim, channels, **kw)
 
     def project_text(self, text, dtype):
         first, activation, second = self.text_proj

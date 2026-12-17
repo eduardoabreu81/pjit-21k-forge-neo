@@ -11,10 +11,10 @@ from backend.args import dynamic_args
 from backend.text_processing import emphasis
 from backend.text_processing._comfy import INF, SDClipModel, SDTokenizer
 
+from .text_layout import TEMPLATE, TEXT_LAYERS
+
 # <|endoftext|>: never part of the template, so Forge's end-of-text masking never cuts the caption
 PAD = 248044
-TEXT_LAYERS = [7, 15, 27]
-TEMPLATE = "<|im_start|>user\n{}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
 MAX_LENGTH = 256
 
 
