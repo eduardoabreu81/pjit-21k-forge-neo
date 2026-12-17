@@ -47,10 +47,6 @@ Generate with **[P-JiT 21K](https://www.linum.ai/field-notes/pjit-21k)** by Linu
 - **The P-JiT schedule on reForge** - the extension adds **P-JiT** to its **Schedule type** list
 - **Forge Neo unchanged** - the same pictures as v0.2.0, pixel for pixel
 
-### v0.2.0 - Forge Neo's New Presets
-
-- **Works with Forge Neo's new UI presets** - after Forge Neo's [presets update](https://github.com/Haoming02/sd-webui-forge-classic/pull/1680) the extension stayed disabled; it now loads on the new Forge Neo and on older ones. The preset is now called **P-JiT 21K** and shows in Forge's **Preset Editor**, where you can change it or save your own variants
-
 Full version history: [Changelog](https://github.com/eduardoabreu81/pjit-21k-forge-neo/wiki/Changelog) on the wiki.
 
 ---
