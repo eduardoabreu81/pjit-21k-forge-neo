@@ -7,18 +7,19 @@
 <div align="center">
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
-[![Gradio](https://img.shields.io/badge/Gradio-4.40.0-orange)](https://gradio.app/)
-[![Version](https://img.shields.io/badge/Version-0.2.0-brightgreen)](https://github.com/eduardoabreu81/pjit-21k-forge-neo)
+[![reForge](https://img.shields.io/badge/reForge-Gradio_6-blue)](https://github.com/Panchovix/stable-diffusion-webui-reForge)
+[![Gradio](https://img.shields.io/badge/Gradio-4.40_%7C_6-orange)](https://gradio.app/)
+[![Version](https://img.shields.io/badge/Version-0.3.0-brightgreen)](https://github.com/eduardoabreu81/pjit-21k-forge-neo)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green.svg)](LICENSE)
 
-> **Extension for [Stable Diffusion WebUI Forge - Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)**
+> **Extension for [Stable Diffusion WebUI Forge - Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo) and [reForge](https://github.com/Panchovix/stable-diffusion-webui-reForge)**
 
 </div>
 
-Generate with **[P-JiT 21K](https://www.linum.ai/field-notes/pjit-21k)** by Linum inside Forge Neo, using the checkpoint, preset and Generate button you already know. P-JiT is a small text-to-image model that draws directly in pixels, with no VAE: about 30 seconds per 1 MP picture on an 8 GB GPU.
+Generate with **[P-JiT 21K](https://www.linum.ai/field-notes/pjit-21k)** by Linum inside Forge Neo or reForge, using the checkpoint, settings and Generate button you already know. P-JiT is a small text-to-image model that draws directly in pixels, with no VAE: about 30 seconds per 1 MP picture on an 8 GB GPU.
 
 > [!Important]
-> This extension requires an up-to-date **Forge Neo** (the `neo` branch). On an older version it stays disabled and tells you so in the console - Forge Neo itself keeps working as usual.
+> This extension requires an up-to-date **Forge Neo** (the `neo` branch) or an up-to-date **reForge** (the `main` branch). On an older version it stays disabled and tells you so in the console - the WebUI itself keeps working as usual.
 
 > [!Warning]
 > P-JiT 21K is an experimental research model, and it **cannot write text**: it was trained without rendered text, so signs, logos and posters will not work. It also struggles with full-body shots, crowds, several people interacting, and details such as the dots on a die.
@@ -29,6 +30,7 @@ Generate with **[P-JiT 21K](https://www.linum.ai/field-notes/pjit-21k)** by Linu
 
 - [What's New](#-whats-new)
 - [Features](#-features)
+- [reForge](#-reforge)
 - [Installation](#-installation)
 - [Recommended Settings](#%EF%B8%8F-recommended-settings)
 - [Writing Captions](#%EF%B8%8F-writing-captions)
@@ -38,6 +40,12 @@ Generate with **[P-JiT 21K](https://www.linum.ai/field-notes/pjit-21k)** by Linu
 ---
 
 ## 🆕 What's New
+
+### v0.3.0 - Runs On reForge
+
+- **Runs on reForge** - the same install now also works on [reForge](https://github.com/Panchovix/stable-diffusion-webui-reForge) (Panchovix, Gradio 6): text to image, img2img, Hires. fix, batches and the Linum noise setting. No reForge file is changed
+- **The P-JiT schedule on reForge** - the extension adds **P-JiT** to its **Schedule type** list
+- **Forge Neo unchanged** - the same pictures as v0.2.0, pixel for pixel
 
 ### v0.2.0 - Forge Neo's New Presets
 
@@ -76,16 +84,29 @@ Full version history: [Changelog](https://github.com/eduardoabreu81/pjit-21k-for
 
 ### 🛡️ Safe by Design
 
-- Changes no Forge Neo file - remove the extension and everything is as it was
-- Checks your Forge Neo at startup and stays disabled if something it needs is missing
+- Changes no Forge Neo or reForge file - remove the extension and everything is as it was
+- Checks your WebUI at startup and stays disabled if something it needs is missing
 - Tells you when the text encoder is missing or the wrong size instead of failing with a generic error
 - Other models are not affected
 
 ---
 
+## 🔁 reForge
+
+The extension also runs on **[reForge](https://github.com/Panchovix/stable-diffusion-webui-reForge)** (Panchovix, Gradio 6), which does not know P-JiT: the extension adds the model and its schedule, without changing any reForge file.
+
+- Put the files in the folders below, except the text encoder, which goes in `models/text_encoders` (with an "s"), and pick the checkpoint
+- With **Text Encoder** on **Automatic**, reForge looks for `qwen3.5_4b_int8_convrot`; choose yours in that list if it is another one
+- Set Euler, **P-JiT**, 50 steps and CFG 15
+- The same seed gives nearly the same picture as on Forge Neo, sometimes with another pose or angle
+
+More in the wiki: **[P-JiT 21K on reForge](https://github.com/eduardoabreu81/pjit-21k-forge-neo/wiki/reForge)**.
+
+---
+
 ## 📦 Installation
 
-1. Open Forge Neo WebUI
+1. Open Forge Neo or reForge
 2. Go to **Extensions** → **Install from URL**
 3. Paste: `https://github.com/eduardoabreu81/pjit-21k-forge-neo`
 4. Click **Install** and restart the WebUI
@@ -96,9 +117,9 @@ Full version history: [Changelog](https://github.com/eduardoabreu81/pjit-21k-for
 | P-JiT checkpoint | [`pjit_21k_int8_convrot`](https://huggingface.co/PedroMarinhoDev/P-JiT-21K-ComfyUI/blob/main/diffusion_models/pjit_21k_int8_convrot.safetensors) (2.3 GB) or [`pjit_21k_bf16`](https://huggingface.co/PedroMarinhoDev/P-JiT-21K-ComfyUI/blob/main/diffusion_models/pjit_21k_bf16.safetensors) (4.4 GB) | `models/Stable-diffusion` |
 | Qwen3.5 **4B** text encoder | [`qwen3.5_4b_int8_convrot`](https://huggingface.co/PedroMarinhoDev/P-JiT-21K-ComfyUI/blob/main/text_encoders/qwen3.5_4b_int8_convrot.safetensors) (4.7 GB) or [`qwen3.5_4b_bf16`](https://huggingface.co/Comfy-Org/Qwen3.5/blob/main/text_encoders/qwen3.5_4b_bf16.safetensors) (9.3 GB) | `models/text_encoder` |
 
-The Qwen3.5 **9B** of MOSS-Image will not work: the model was trained on the 4B. New text encoder files appear in the list after a restart of Forge Neo.
+The Qwen3.5 **9B** of MOSS-Image will not work: the model was trained on the 4B. New text encoder files appear in the list after a restart of the WebUI.
 
-6. Pick the **P-JiT 21K** UI preset (**pjit** on an older Forge Neo) and the checkpoint, and the text encoder under **VAE / Text Encoder**. There is no VAE to select
+6. On Forge Neo, pick the **P-JiT 21K** UI preset (**pjit** on an older Forge Neo) and the checkpoint, and the text encoder under **VAE / Text Encoder**. There is no VAE to select. On reForge, see [reForge](#-reforge)
 
 So far only the INT8 files have been run on a GPU; the BF16 ones are checked against the model's structure, not yet generated with.
 
@@ -110,7 +131,7 @@ So far only the INT8 files have been run on a GPU; the BF16 ones are checked aga
 | :--- | :--- | :--- | :--- |
 | Euler | P-JiT | 50 | 15 |
 
-The **pjit** preset sets these values. Leave the **negative prompt** empty.
+On Forge Neo, the **P-JiT 21K** preset sets these values. Leave the **negative prompt** empty.
 
 The model was trained at five sizes, about 1 MP each; others run, but it has not seen them:
 
@@ -143,9 +164,9 @@ Linum's own tool rewrites short prompts through a paid online service. This exte
 - Captions are cut at 256 tokens - the counter by the prompt box shows how close you are
 - Lower CFG gives softer pictures; 15 is what the model was tuned on
 - Sides that are not a multiple of 32 work, but stick to the sizes above for the best results
-- To get the pictures Linum published for its seeds, turn on **[P-JiT] Draw the noise as Linum's GPU does** under **Settings → Stable Diffusion**, and use their captions and sizes. Off, Forge Neo draws its own noise and a seed gives another picture
+- To get the pictures Linum published for its seeds, turn on **[P-JiT] Draw the noise as Linum's GPU does** under **Settings → Stable Diffusion**, and use their captions and sizes. Off, the WebUI draws its own noise and a seed gives another picture
 - Expect to try a few seeds: Linum's samples are its own picks, and many pictures of the same caption will not reach them
-- Before uninstalling, switch the UI preset to another one
+- On Forge Neo, before uninstalling, switch the UI preset to another one
 
 ---
 
