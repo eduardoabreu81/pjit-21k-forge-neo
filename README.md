@@ -117,7 +117,7 @@ The Qwen3.5 **9B** of MOSS-Image will not work: the model was trained on the 4B.
 
 6. On Forge Neo, pick the **P-JiT 21K** UI preset (**pjit** on an older Forge Neo) and the checkpoint, and the text encoder under **VAE / Text Encoder**. There is no VAE to select. On reForge, see [reForge](#-reforge)
 
-So far only the INT8 files have been run on a GPU; the BF16 ones are checked against the model's structure, not yet generated with.
+Both the INT8 and the BF16 files have been run on a GPU, on Forge Neo and on reForge.
 
 ---
 
